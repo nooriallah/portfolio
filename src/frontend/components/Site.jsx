@@ -20,6 +20,7 @@ import Contact from "./Contact.jsx";
 import Footer from "./Footer.jsx";
 import ScrollTop from "./ScrollTop.jsx";
 import SiteBackdrop from "./three/SiteBackdrop.jsx";
+import VisitBeacon from "./VisitBeacon.jsx";
 
 export default function Site() {
   const { scrolled, active } = useScrollSpy();
@@ -43,6 +44,9 @@ export default function Site() {
       {/* Fixed 3D layer; everything else stacks above it. Sections keep
           translucent backgrounds so the orb reads through them. */}
       <SiteBackdrop />
+      {/* Invisible: tells the server "someone opened the page" so the visit
+          shows up in /admin → Analytics. Delete this line to stop tracking. */}
+      <VisitBeacon />
       <div className="relative z-10">
         <Navbar scrolled={scrolled} active={active} />
         <Hero />

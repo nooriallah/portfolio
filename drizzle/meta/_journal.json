@@ -8,6 +8,13 @@
       "when": 1788978335454,
       "tag": "0000_sticky_lockheed",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1795328625019,
+      "tag": "0001_thick_infant_terrible",
+      "breakpoints": true
     }
   ]
 }

@@ -16,6 +16,11 @@ db/           schema.js  Drizzle tables      index.js  getDb() connection
 auth/         index.js   sessions, bcrypt, requireAdmin  (Node runtime only)
               session-token.js  JWT verify only — Edge-safe, used by src/proxy.js
 media/        cloudinary.js  uploads + credential parsing + error messages
+analytics/    visitor analytics for /admin → Analytics
+              track.js       record one visit (what counts / what is skipped)
+              report.js      the numbers the Analytics page shows
+              geo.js         country / city from the hosting platform's headers
+              user-agent.js  browser, operating system, device type
 security/     rate-limit.js  attempt limits for the admin login and the contact
               form (kept in memory; the limits themselves are constants at the
               top of cms/actions.js and cms/public-actions.js)

@@ -18,6 +18,7 @@ import {
   integer,
   boolean,
   timestamp,
+  index,
 } from "drizzle-orm/pg-core";
 
 /* ------------------------------------------------------------------ *
@@ -143,3 +144,43 @@ export const adminUsers = pgTable("admin_users", {
     .defaultNow()
     .notNull(),
 });
+
+/* ------------------------------------------------------------------ *
+ * visits — one row per page view of the PUBLIC site (visitor analytics).
+ * Written by POST /api/track (src/backend/analytics/track.js) and read by
+ * /admin → Analytics (src/backend/analytics/report.js).
+ *
+ * Privacy by design: NO IP address and NO cookie is stored.
+ *   visitor  – an anonymous id: a hash of (date + IP + browser + secret).
+ *              It changes every day, so it can count "unique visitors today"
+ *              but cannot follow a person from one day to the next.
+ *   country / region / city – from the hosting platform's location headers
+ *              (Netlify). Empty when the platform gives none (Docker, local).
+ *   browser / os / device   – worked out from the browser's User-Agent text.
+ *   referrer – the HOST of the page the visitor came from ("google.com"),
+ *              or "" when they typed the address / came from the site itself.
+ *   language / timezone     – what the browser reports ("en-US", "Asia/Kabul").
+ *
+ * The index on created_at keeps the "last 30 days" queries fast.
+ * ------------------------------------------------------------------ */
+export const visits = pgTable(
+  "visits",
+  {
+    id: serial("id").primaryKey(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+    visitor: text("visitor").notNull(),
+    path: text("path").notNull().default("/"),
+    referrer: text("referrer").notNull().default(""),
+    country: text("country").notNull().default(""),
+    region: text("region").notNull().default(""),
+    city: text("city").notNull().default(""),
+    browser: text("browser").notNull().default(""),
+    os: text("os").notNull().default(""),
+    device: text("device").notNull().default(""),
+    language: text("language").notNull().default(""),
+    timezone: text("timezone").notNull().default(""),
+  },
+  (table) => [index("visits_created_at_idx").on(table.createdAt)],
+);

@@ -74,6 +74,8 @@ export default async function AdminLayout({ children }) {
       heading: "Overview",
       items: [
         { href: "/admin", label: "Dashboard" },
+        // Visitor analytics — src/app/admin/(panel)/analytics/page.jsx
+        { href: "/admin/analytics", label: "Analytics" },
         { href: "/admin/messages", label: "Messages" },
       ],
     },

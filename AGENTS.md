@@ -100,6 +100,7 @@ happened once.
 | `CLOUDINARY_CLOUD_NAME` / `_API_KEY` / `_API_SECRET` | uploads | image uploads; a single `CLOUDINARY_URL="cloudinary://key:secret@cloud"` is also accepted |
 | `CLOUDINARY_FOLDER` | no | upload folder, defaults to `portfolio` |
 | `NEXT_PUBLIC_SITE_URL` | no | used for metadata / Open Graph |
+| `ANALYTICS_TRACK_LOCAL` | no | set to `1` in `.env.local` to count visits on localhost while testing the analytics; **leave unset on Netlify** |
 | `ADMIN_EMAIL` / `ADMIN_PASSWORD` | seeding only | used by `db:seed`; **do not set these on Netlify** |
 
 ---
@@ -190,12 +191,14 @@ src/app/
   robots.js               robots.txt (keeps crawlers out of /admin, links the sitemap)
   sitemap.js              sitemap.xml — one entry, the home page
   api/upload/route.js     POST = Cloudinary upload · GET = credentials self-check
+  api/track/route.js      POST = record one public page view (analytics, §8)
   admin/(auth)/login/     login page
   admin/(panel)/          admin shell + dashboard + all editing screens
       layout.jsx          navy sidebar + white frame + the scroll model (§9)
       page.jsx            dashboard: live KPI cards + SVG charts
       [collection]/       list  +  [id]/ edit form  (generated from schema.js)
       settings/[group]/   one settings group
+      analytics/          visitor analytics (§8)
       messages/           contact-form inbox
       account/            change password
 
@@ -226,6 +229,10 @@ src/backend/
   db/schema.js            Drizzle tables
   auth/index.js           sessions, bcrypt, requireAdmin (Node runtime)
   auth/session-token.js   JWT verify only — Edge-safe, used by proxy.js
+  analytics/              visitor analytics: track.js (record a visit),
+                          report.js (numbers for the admin page), geo.js
+                          (country/city from platform headers), user-agent.js
+                          (browser / OS / device)
   security/rate-limit.js  in-memory attempt limits for the admin login and the
                           contact form (the numbers live next to each action:
                           LOGIN_LIMITS in cms/actions.js, CONTACT_LIMITS in
@@ -271,11 +278,52 @@ grep -rn "@frontend/\|@backend/" src/shared/   # expect nothing
 
 Tables: `settings` (key + JSONB value, one row per settings group), `projects`,
 `skill_groups`, `services`, `experience` (`kind` = work | education), `reviews`,
-`socials`, `messages` (contact form), `admin_users`.
+`socials`, `messages` (contact form), `admin_users`, `visits` (visitor analytics —
+one row per public page view; no IP address is stored, see "Visitor analytics"
+below).
 
 Every content table has an integer `sort` column; lists are ordered
 `ORDER BY sort ASC, id ASC` in both the admin and the public site. Migrations live
 in `drizzle/` and are generated, never hand-written.
+
+### Visitor analytics (`/admin/analytics`)
+
+Self-hosted, no third-party script, no cookie. The flow:
+
+```
+frontend/components/VisitBeacon.jsx   one POST per page load (path, referrer,
+        │                             browser language, time zone)
+        ▼
+app/api/track/route.js                public, always answers 204
+        ▼
+backend/analytics/track.js            decides whether the visit counts, adds
+        │                             country/city (geo.js, from the hosting
+        │                             platform's headers) and browser/OS/device
+        │                             (user-agent.js), inserts into `visits`
+        ▼
+backend/analytics/report.js           getAnalytics(days) → totals, per-day
+        │                             series, top lists, latest visits
+        ▼
+app/admin/(panel)/analytics/page.jsx  the screen (DailyChart is in
+                                      admin-ui/Charts.jsx)
+```
+
+- **Not counted:** bots, the logged-in admin, cross-site requests, localhost /
+  private-network hosts (unless `ANALYTICS_TRACK_LOCAL=1`), and anything over
+  `TRACK_LIMITS` per IP. All in `track.js`.
+- **Location only exists on the hosting platform.** `geo.js` reads Netlify's
+  `x-nf-geo` / `x-country` headers. In Docker or `npm run dev` there are no such
+  headers, so country and city are empty and the page shows the browser's time
+  zone instead.
+- **"Visitors" are per day.** The `visitor` column is a hash of date + IP +
+  user agent + `AUTH_SECRET`; it cannot link one day to the next. Never store
+  the raw IP.
+- **`/api/track` must stay out of the `src/proxy.js` matcher** — visitors are
+  not logged in.
+- Days are cut at midnight in `REPORT_TIME_ZONE` (top of `report.js`).
+- Rows older than `TRACK_LIMITS.keepDays` are pruned by `track.js` itself.
+- The page shows a "run `npm run db:push`" card if the `visits` table is missing,
+  and `track.js` swallows that error, so a deploy before the migration is safe.
 
 ---
 

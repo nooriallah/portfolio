@@ -10,6 +10,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   LayoutDashboard,
+  ChartColumn,
   Mail,
   FolderKanban,
   Sparkles,
@@ -32,6 +33,7 @@ import {
 
 const ICONS = {
   "/admin": LayoutDashboard,
+  "/admin/analytics": ChartColumn,
   "/admin/messages": Mail,
   "/admin/projects": FolderKanban,
   "/admin/skills": Sparkles,
