@@ -9,6 +9,11 @@
  *
  * Texts: /admin → Hero (t.hero). CV + portrait: /admin → Site (t.site).
  * Socials: /admin → Social links (t.socials).
+ *
+ * Entrance animation: every <Reveal> / <SplitText> here has the `immediate`
+ * prop, so the hero eases in with pure CSS as soon as the page is painted and
+ * never waits for JavaScript. The `delay` numbers (milliseconds) set the order
+ * the pieces appear in — change them to re-time the entrance.
  */
 import { useState, useEffect } from "react";
 import { Download } from "lucide-react";
@@ -54,7 +59,7 @@ export default function Hero() {
 
       <div className="max-w-6xl mx-auto grid md:grid-cols-2 gap-12 items-center relative z-10 w-full">
         <div>
-          <Reveal>
+          <Reveal immediate>
             <p className="text-accent font-medium mb-3">{t.hero.greeting}</p>
           </Reveal>
           <SplitText
@@ -62,10 +67,10 @@ export default function Hero() {
             text={t.hero.name}
             delay={90}
             step={70}
-            threshold={0}
+            immediate
             className="text-4xl md:text-6xl font-extrabold text-heading leading-[1.05] tracking-tight"
           />
-          <Reveal delay={200}>
+          <Reveal immediate delay={200}>
             <p className="mt-4 text-xl md:text-2xl font-medium text-body">
               {pre}
               <span
@@ -77,14 +82,14 @@ export default function Hero() {
               {post}
             </p>
           </Reveal>
-          <Reveal delay={300}>
+          <Reveal immediate delay={300}>
             <p className="mt-5 max-w-md text-muted leading-relaxed">
               {t.hero.tagline}
             </p>
           </Reveal>
 
           {/* CTA buttons */}
-          <Reveal delay={400}>
+          <Reveal immediate delay={400}>
             <div className="mt-8 flex flex-wrap gap-3">
               {t.site.cvUrl && (
                 <a
@@ -108,7 +113,7 @@ export default function Hero() {
 
           {/* Highlighted technologies (chips) — /admin → Hero → Highlights */}
           {highlights.length > 0 && (
-            <Reveal delay={470}>
+            <Reveal immediate delay={470}>
               <div className="mt-7 flex flex-wrap items-center gap-2">
                 {highlights.map((tech) => (
                   <span
@@ -124,7 +129,7 @@ export default function Hero() {
           )}
 
           {/* Social links */}
-          <Reveal delay={540}>
+          <Reveal immediate delay={540}>
             <div className="mt-7 flex gap-3">
               {t.socials.map((s) => {
                 const Icon = brandIcon(s.icon);
@@ -149,7 +154,7 @@ export default function Hero() {
             so the copy never collides with it. */}
         {SHOW_PORTRAIT && t.site.heroImage ? (
           <div ref={portrait} className="flex justify-center">
-            <Reveal delay={300} from="scale">
+            <Reveal immediate delay={300} from="scale">
               <Tilt
                 className="relative"
                 max={9}

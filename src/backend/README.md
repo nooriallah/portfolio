@@ -16,6 +16,9 @@ db/           schema.js  Drizzle tables      index.js  getDb() connection
 auth/         index.js   sessions, bcrypt, requireAdmin  (Node runtime only)
               session-token.js  JWT verify only — Edge-safe, used by src/proxy.js
 media/        cloudinary.js  uploads + credential parsing + error messages
+security/     rate-limit.js  attempt limits for the admin login and the contact
+              form (kept in memory; the limits themselves are constants at the
+              top of cms/actions.js and cms/public-actions.js)
 admin-ui/     the admin panel screens (Fields, Forms, AdminNav, Charts,
               SortableList, LoginForm, PasswordForm, PageHeader).
               UI, but it exists to drive the backend, so it lives here.

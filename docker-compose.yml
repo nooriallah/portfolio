@@ -1,0 +1,44 @@
+# ---------------------------------------------------------------------------
+# docker-compose.yml — one command to build and run the portfolio in Docker.
+#
+#   docker compose up --build -d     build the image and start the site
+#   docker compose logs -f           watch the server output
+#   docker compose down              stop and remove the container
+#
+# Then open http://localhost:3000  (admin panel: http://localhost:3000/admin)
+#
+# The container uses the SAME database and Cloudinary account as
+# `npm run dev`, because it reads the same .env.local file.
+# ---------------------------------------------------------------------------
+services:
+  web:
+    # --- how to build the image (see Dockerfile) ---
+    build:
+      context: .
+      args:
+        # Public address of the site, written into the build (used for the
+        # robots.txt sitemap line and as the fallback for share-card links).
+        # Change the part after ":-" if you run this somewhere other than
+        # your own machine, e.g. https://yourdomain.com
+        NEXT_PUBLIC_SITE_URL: ${NEXT_PUBLIC_SITE_URL:-http://localhost:3000}
+
+    # Name of the built image and of the running container.
+    image: portfoliov2
+    container_name: portfoliov2
+
+    # --- runtime settings / secrets ---
+    # DATABASE_URL, AUTH_SECRET and CLOUDINARY_* are read from .env.local when
+    # the container starts. They are never stored inside the image.
+    env_file:
+      - .env.local
+
+    # --- network ---
+    # "LEFT:RIGHT" = port on your computer : port inside the container.
+    # To serve the site on another port, change only the LEFT number,
+    # e.g. "8080:3000" → http://localhost:8080
+    ports:
+      - "3000:3000"
+
+    # Start again automatically after a crash or a reboot
+    # (until you run `docker compose down`).
+    restart: unless-stopped

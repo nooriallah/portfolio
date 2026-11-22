@@ -1,16 +1,21 @@
 /**
  * src/app/admin/(panel)/layout.jsx — ADMIN SHELL (navy sidebar + white frame).
  *
- * Layout, top to bottom / left to right:
- *   grey page  →  white rounded FRAME  →  [ navy SIDEBAR | page content ]
+ * Layout, left to right:
+ *   white FRAME filling the whole screen  →  [ navy SIDEBAR | page content ]
+ *
+ * FULL WIDTH: the frame touches all four edges of the screen — no grey margin
+ * around it, no maximum width, square corners. To bring back the older
+ * "floating card" look (grey space around a rounded frame), see the two
+ * "FULL WIDTH" comments in the JSX below; each one says what to put back.
  *
  * Sidebar: your avatar (Site → Logo, or the About photo), name (Hero → Your
  * name, English), login email, then icon navigation generated from
  * SETTINGS_GROUPS + COLLECTIONS in src/backend/cms/schema.js, and Log out.
  *
  * Colours live in src/frontend/styles/globals.css under ".admin" (--adm-navy, --adm-amber …).
- * Spacing: the frame padding is the `p-4 lg:p-6` on the outer div; the sidebar
- * width is the `17rem` in the grid template below.
+ * Spacing: the sidebar width is the `17rem` in the grid template below; the
+ * space INSIDE the content area is the `p-5 sm:p-8 lg:p-10` on <main>.
  *
  * SCROLLING (tablet width and up, md ≥ 768px):
  *   • The page itself NEVER scrolls — the shell is exactly one screen tall
@@ -92,14 +97,27 @@ export default async function AdminLayout({ children }) {
     },
   ];
 
+  // FULL WIDTH (1 of 2) — the outer page <div className="admin …">.
+  // It has no padding, so the frame inside it reaches the screen edges.
+  // To get the grey margin back, add `p-3 sm:p-4 lg:p-6` to its className
+  // (and see "2 of 2" just below for the matching height change).
   return (
-    <div className="admin bg-[var(--adm-page)] p-3 sm:p-4 lg:p-6 text-body md:h-screen md:overflow-hidden">
+    <div className="admin bg-[var(--adm-page)] text-body md:h-screen md:overflow-hidden">
       {/* THE WHITE FRAME
-          md+ : exactly as tall as the screen (minus the padding above), so the
-                panes inside it can own the scrolling. Column layout on tablet
-                (sidebar bar on top), two columns on lg+ (sidebar on the left).
-          The `17rem` below is the sidebar width — change it there. */}
-      <div className="mx-auto max-w-[1440px] min-h-[calc(100vh-1.5rem)] md:min-h-0 md:h-[calc(100vh-2rem)] lg:h-[calc(100vh-3rem)] rounded-3xl bg-card shadow-[0_24px_60px_-30px_rgba(20,30,70,0.35)] overflow-clip md:flex md:flex-col md:overflow-y-auto md:overscroll-contain lg:overflow-clip lg:grid lg:grid-cols-[17rem_1fr]">
+          md+ : exactly as tall as the screen, so the panes inside it can own
+                the scrolling. Column layout on tablet (sidebar bar on top),
+                two columns on lg+ (sidebar on the left).
+          The `17rem` below is the sidebar width — change it there.
+
+          FULL WIDTH (2 of 2) — the frame fills the screen:
+            no `mx-auto max-w-[1440px]`  → not limited / centred on wide monitors
+            no `rounded-3xl`             → square corners against the screen edge
+            `min-h-screen … md:h-screen` → full screen height
+          To restore the floating card: add back
+            mx-auto max-w-[1440px] rounded-3xl shadow-[0_24px_60px_-30px_rgba(20,30,70,0.35)]
+          and replace `min-h-screen md:min-h-0 md:h-screen` with
+            min-h-[calc(100vh-1.5rem)] md:min-h-0 md:h-[calc(100vh-2rem)] lg:h-[calc(100vh-3rem)] */}
+      <div className="min-h-screen md:min-h-0 md:h-screen bg-card overflow-clip md:flex md:flex-col md:overflow-y-auto md:overscroll-contain lg:overflow-clip lg:grid lg:grid-cols-[17rem_1fr]">
         {/* ---------------- Sidebar ----------------
             md → lg: a bar STUCK to the top of the frame — the frame is the one
                      scroll box there, so the wheel works wherever the cursor is

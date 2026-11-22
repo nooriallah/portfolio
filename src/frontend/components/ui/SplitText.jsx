@@ -1,13 +1,24 @@
 "use client";
-import { useEffect, useRef, useState } from "react";
-import useReducedMotion from "../../hooks/useReducedMotion.js";
-
 /**
+ * src/frontend/components/ui/SplitText.jsx — WORD-BY-WORD HEADING REVEAL.
+ *
  * Reveals a heading word by word, each word rotating up from slightly behind
  * the page. Split on words rather than characters on purpose: Farsi and other
  * Arabic-script text is shaped within a word, so splitting characters would
  * break the letterforms.
+ *
+ * Two modes (same idea as ui/Reveal.jsx):
+ *  - default      → plays when the heading scrolls into view.
+ *  - `immediate`  → plays on first paint with pure CSS, without waiting for
+ *                   JavaScript. The hero name uses this.
+ *
+ * Tweak points:
+ *  - gap between words ... the `step` prop (milliseconds)
+ *  - speed / start pose ... `.split-word` rules in src/frontend/styles/globals.css
  */
+import { useEffect, useRef, useState } from "react";
+import useReducedMotion from "../../hooks/useReducedMotion.js";
+
 export default function SplitText({
   text,
   as: Tag = "h2",
@@ -15,13 +26,15 @@ export default function SplitText({
   step = 46,
   delay = 0,
   threshold = 0.3,
+  immediate = false,
 }) {
   const ref = useRef(null);
   const [shown, setShown] = useState(false);
   const reduced = useReducedMotion();
 
+  /* Scroll trigger — skipped for `immediate` (CSS plays it) and reduced motion. */
   useEffect(() => {
-    if (reduced) return;
+    if (reduced || immediate) return;
     const el = ref.current;
     if (!el) return;
 
@@ -36,9 +49,11 @@ export default function SplitText({
     );
     io.observe(el);
     return () => io.disconnect();
-  }, [reduced, threshold]);
+  }, [reduced, immediate, threshold]);
 
   const value = String(text ?? "");
+
+  /* Reduced motion: the plain heading. */
   if (reduced) {
     return (
       <Tag ref={ref} className={className}>
@@ -49,10 +64,13 @@ export default function SplitText({
 
   const words = value.split(" ");
 
+  /* `data-shown` drives the on-scroll version; `data-immediate` switches the
+     words to the first-paint CSS animation instead (see globals.css). */
   return (
     <Tag
       ref={ref}
-      data-shown={shown ? "true" : "false"}
+      data-shown={immediate || shown ? "true" : "false"}
+      data-immediate={immediate ? "true" : undefined}
       className={`split-text ${className}`}
     >
       {words.map((word, i) => (

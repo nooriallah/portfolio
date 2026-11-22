@@ -187,7 +187,8 @@ src/app/
   layout.jsx              <html>: reads theme + lang cookies, sets class/dir
   page.jsx                public home page (server component) → Providers → Site
   error.jsx               friendly error screen; detects DB errors and hints
-  robots.js
+  robots.js               robots.txt (keeps crawlers out of /admin, links the sitemap)
+  sitemap.js              sitemap.xml — one entry, the home page
   api/upload/route.js     POST = Cloudinary upload · GET = credentials self-check
   admin/(auth)/login/     login page
   admin/(panel)/          admin shell + dashboard + all editing screens
@@ -204,6 +205,9 @@ src/frontend/
                           language switches, Providers
   components/three/       3D scenes (hero, backdrop, desk character)
   components/ui/          Reveal, Tilt, Section, SplitText, Stagger, Pagination
+                          (Reveal / SplitText / Stagger: how content is hidden
+                          before it scrolls into view is CSS — globals.css,
+                          "Scroll reveals" — see §12)
   hooks/                  scroll, pointer, parallax, device tier, reduced motion
   i18n/LanguageProvider   localizes the content bundle for the active language
   styles/globals.css      ALL design tokens, light/dark, RTL, the .admin palette
@@ -222,6 +226,10 @@ src/backend/
   db/schema.js            Drizzle tables
   auth/index.js           sessions, bcrypt, requireAdmin (Node runtime)
   auth/session-token.js   JWT verify only — Edge-safe, used by proxy.js
+  security/rate-limit.js  in-memory attempt limits for the admin login and the
+                          contact form (the numbers live next to each action:
+                          LOGIN_LIMITS in cms/actions.js, CONTACT_LIMITS in
+                          cms/public-actions.js)
   media/cloudinary.js     uploadImage / uploadFile + credential parsing + errors
   media/limits.js         upload size limits + accepted document types (shared
                           with the admin field so it can refuse files early)
@@ -320,6 +328,21 @@ The repo is connected to Netlify from GitHub; pushing to the main branch deploys
    (`db:push`, then `db:seed` the first time). The build does not touch the
    database — `/` is server-rendered on demand, not prerendered.
 
+
+### Docker (optional — runs alongside the Netlify deploy, does not replace it)
+
+`Dockerfile`, `docker-compose.yml` and `.dockerignore` in the project root build
+a small production image: `docker compose up --build -d` → http://localhost:3000.
+
+- The Dockerfile sets `NEXT_OUTPUT=standalone`; `next.config.mjs` turns on
+  Next's standalone output **only** when that variable is set, so Netlify and
+  `npm run dev` are unaffected. Don't make `output` unconditional.
+- Secrets are not in the image: compose reads `.env.local` at container start.
+- `NEXT_PUBLIC_SITE_URL` is compiled in at build time, so it is passed as a
+  build argument (see `docker-compose.yml`).
+- `node_modules` is installed inside the image for Linux. Never copy a
+  `node_modules` folder between Windows and Linux — reinstall with `npm ci`.
+
 ---
 
 ## 11. SEO and link previews
@@ -368,6 +391,22 @@ or renaming SEO fields needs no change to the preview component.
   must stay on screen, submit manually with
   `startTransition(() => formAction(new FormData(e.currentTarget)))` instead of
   `<form action={…}>` — `SettingsForm` does this.
+- **Custom CSS on broad selectors goes inside `@layer base`.** CSS written
+  outside a layer outranks every Tailwind utility. The theme-fade rule
+  (`body * { transition: … }`) used to be unlayered and silently disabled every
+  `transition-*` / `duration-*` class on the site. Component-specific classes
+  (`.reveal`, `.stagger-item` …) are fine unlayered — they are meant to win.
+- **Content must never depend on JavaScript to become visible.** The scroll
+  reveals hide content with CSS that un-hides itself after 4 s if JavaScript has
+  not started (`motion-failsafe` in `globals.css`); `Site.jsx` sets
+  `<html data-motion="on">` once it runs, and `layout.jsx` has a `<noscript>`
+  style for JS-off browsers. First-screen content uses the `immediate` prop on
+  `Reveal` / `SplitText` (pure CSS animation). Don't go back to inline
+  `opacity: 0` in the server-rendered HTML.
+- **Hover-only UI needs a touch fallback.** Tailwind v4 applies `hover:` /
+  `group-hover:` only on devices that can hover, so anything revealed on hover
+  is invisible on phones. Use the `touch:` variant (defined in `globals.css`) —
+  the project cards in `Work.jsx` show a caption strip this way.
 - **`.env.example` must stay empty of real values** (§5).
 - Tailwind v4 has no config file here; add design tokens in `globals.css`.
 - `src/proxy.js` is this version's middleware file, and runs on the Edge runtime —

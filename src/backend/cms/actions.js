@@ -10,7 +10,8 @@
  *   4. calls `bustContent()` so the public site shows the change immediately.
  *
  * Actions:
- *   loginAction / logoutAction        – admin session
+ *   loginAction / logoutAction        – admin session (login is attempt-limited,
+ *                                       see LOGIN_LIMITS below)
  *   saveSettings(groupKey, fd)        – one settings group (Site, Hero, …)
  *   saveItem(collection, id, fd)      – create / update a row in a collection
  *   deleteItem(collection, id)        – delete a row
@@ -30,6 +31,12 @@ import {
   clearSessionCookie,
   hashPassword,
 } from "@backend/auth/index.js";
+import {
+  secondsBlocked,
+  addHit,
+  clearHits,
+  clientIp,
+} from "@backend/security/rate-limit.js";
 import { SETTINGS_GROUPS, COLLECTIONS } from "./schema.js";
 import { CONTENT_TAG } from "./content.js";
 import { parseFields } from "./parse.js";
@@ -50,13 +57,48 @@ function collectionOf(key) {
 /* ------------------------------------------------------------------ *
  * Auth
  * ------------------------------------------------------------------ */
+/**
+ * LOGIN ATTEMPT LIMITS — protection against password guessing.
+ * Only WRONG attempts are counted; a successful login clears the count.
+ *   perIp   : wrong attempts allowed from one IP address before it is locked
+ *   overall : wrong attempts allowed from everyone together (catches an
+ *             attacker who keeps changing address)
+ *   minutes : how long the count is kept / how long the lock lasts
+ * Change the numbers here. How the counting works: src/backend/security/rate-limit.js
+ */
+const LOGIN_LIMITS = { perIp: 5, overall: 30, minutes: 15 };
+
 export async function loginAction(_prev, fd) {
   const email = String(fd.get("email") ?? "");
   const password = String(fd.get("password") ?? "");
   const next = String(fd.get("next") ?? "") || "/admin";
 
+  // Refuse straight away while this address (or the site as a whole) is over
+  // the limit — the password is not even checked.
+  const ipKey = `login:${await clientIp()}`;
+  const allKey = "login:all";
+  const wait = Math.max(
+    secondsBlocked(ipKey, LOGIN_LIMITS.perIp),
+    secondsBlocked(allKey, LOGIN_LIMITS.overall),
+  );
+  if (wait > 0) {
+    const mins = Math.ceil(wait / 60);
+    return {
+      error: `Too many failed attempts. Try again in ${mins} minute${mins === 1 ? "" : "s"}.`,
+    };
+  }
+
   const user = await verifyCredentials(email, password);
-  if (!user) return { error: "Wrong email or password." };
+  if (!user) {
+    // Wrong email or password: count it against this address and the total.
+    const windowMs = LOGIN_LIMITS.minutes * 60 * 1000;
+    addHit(ipKey, windowMs);
+    addHit(allKey, windowMs);
+    return { error: "Wrong email or password." };
+  }
+
+  // Correct password: this address starts from zero again.
+  clearHits(ipKey);
 
   await setSessionCookie(user);
   redirect(next.startsWith("/admin") ? next : "/admin");

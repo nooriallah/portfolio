@@ -25,6 +25,12 @@
   }
 }
 
+/* `touch:` variant — styles that apply only on devices that cannot hover
+   (phones, tablets). Example: class="hidden touch:block" shows something on
+   phones only. Used by the project cards in components/Work.jsx, whose
+   title overlay appears on mouse-hover and so never shows on a phone. */
+@custom-variant touch (@media (hover: none));
+
 /* ---- Semantic color tokens (LIGHT is the default) ---- */
 :root {
   --bg: #ffffff; /* page background */
@@ -90,13 +96,22 @@ body {
   color: var(--body);
 }
 
-/* Smooth the theme switch */
-body,
-body * {
-  transition:
-    background-color 0.25s ease,
-    border-color 0.25s ease,
-    color 0.2s ease;
+/* Smooth the theme switch: every element fades its colours when the theme
+   changes.
+   This MUST stay inside `@layer base`. Written outside a layer, this rule
+   outranks every Tailwind utility, which silently switched off all the
+   `transition-*` / `duration-*` classes on the site (hover lifts, the navbar
+   shrink, the project-card overlay all snapped instead of easing). Inside the
+   base layer it is only a default that those classes are allowed to override.
+   To change the fade speed, edit the three durations below. */
+@layer base {
+  body,
+  body * {
+    transition:
+      background-color 0.25s ease,
+      border-color 0.25s ease,
+      color 0.2s ease;
+  }
 }
 
 /* Use a readable Arabic-script font when RTL is active
@@ -182,11 +197,6 @@ body * {
   transition-delay: var(--stagger-delay, 0ms);
 }
 
-[data-shown="false"] > .stagger-item {
-  opacity: 0;
-  transform: translate3d(0, 18px, 0);
-}
-
 /* Word-by-word heading reveal */
 .split-text {
   perspective: 800px;
@@ -201,20 +211,132 @@ body * {
   transition-delay: var(--stagger-delay, 0ms);
 }
 
+/* ------------------------------------------------------------------ *
+ * Scroll reveals — how "not yet revealed" content is hidden
+ *
+ * Used by ui/Reveal.jsx (.reveal), ui/Stagger.jsx (.stagger-item) and
+ * ui/SplitText.jsx (.split-word). The content is always in the HTML; these
+ * rules only decide when it becomes visible. Three situations:
+ *
+ *  A. JavaScript has NOT started yet (slow connection, script failed):
+ *     the content waits, then fades in BY ITSELF after 4 seconds. Nothing
+ *     can stay invisible forever. Change the wait in the `animation` line
+ *     below (the "4s").
+ *
+ *  B. JavaScript is running (Site.jsx sets <html data-motion="on">):
+ *     the content stays hidden until it scrolls into view, then eases in.
+ *     This is the normal case and the look the site was designed with.
+ *
+ *  C. JavaScript started only after the 4 seconds were up
+ *     (<html data-motion="late">): everything is simply shown, so nothing
+ *     that already appeared is hidden again.
+ *
+ * Visitors with JavaScript switched off get the content immediately — see
+ * the <noscript> block in src/app/layout.jsx.
+ * ------------------------------------------------------------------ */
+
+/* The transition used when a <Reveal> eases into place (situation B).
+   Speed = the two 0.7s values. */
+.reveal {
+  transition:
+    opacity 0.7s cubic-bezier(0, 0, 0.2, 1),
+    transform 0.7s cubic-bezier(0, 0, 0.2, 1);
+}
+
+/* A — before JavaScript: hidden, with the self-revealing timer. */
+@keyframes motion-failsafe {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+.reveal[data-reveal="out"],
+[data-shown="false"] > .stagger-item,
 [data-shown="false"] .split-word {
+  animation: motion-failsafe 0.6s ease-out 4s both;
+}
+
+/* B — JavaScript is running: hidden until scrolled into view. The transform
+   is the position each element starts from. */
+html[data-motion="on"] .reveal[data-reveal="out"] {
+  animation: none;
+  opacity: 0;
+  transform: var(--reveal-from, translate3d(0, 32px, 0));
+}
+html[data-motion="on"] [data-shown="false"] > .stagger-item {
+  animation: none;
+  opacity: 0;
+  transform: translate3d(0, 18px, 0);
+}
+html[data-motion="on"] [data-shown="false"] .split-word {
+  animation: none;
   opacity: 0;
   transform: translate3d(0, 0.45em, 0) rotateX(35deg);
 }
 
+/* C — JavaScript arrived late: show everything, no entrance. */
+html[data-motion="late"] .reveal[data-reveal="out"],
+html[data-motion="late"] [data-shown="false"] > .stagger-item,
+html[data-motion="late"] [data-shown="false"] .split-word {
+  animation: none;
+}
+
+/* ------------------------------------------------------------------ *
+ * First-screen entrances (the hero)
+ *
+ * <Reveal immediate> and <SplitText immediate> use these. They are plain CSS
+ * animations that start the moment the page is painted, so the hero text
+ * never waits for JavaScript to download.
+ *   --reveal-from  = start position (set per element by Reveal.jsx)
+ *   --reveal-delay / --stagger-delay = when each piece starts
+ * Speed = the 0.7s values.
+ * ------------------------------------------------------------------ */
+@keyframes reveal-now {
+  from {
+    opacity: 0;
+    transform: var(--reveal-from, translate3d(0, 32px, 0));
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.reveal-now {
+  animation: reveal-now 0.7s cubic-bezier(0, 0, 0.2, 1) both;
+  animation-delay: var(--reveal-delay, 0ms);
+}
+
+@keyframes split-word-now {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 0.45em, 0) rotateX(35deg);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.split-text[data-immediate] .split-word {
+  animation: split-word-now 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: var(--stagger-delay, 0ms);
+}
+
 /* ------------------------------------------------------------------ *
  * Reduced motion — belt and braces. The components already render their
- * finished state, and this makes certain nothing is left invisible.
+ * finished state, and this makes certain nothing is left invisible or
+ * waiting on a timer.
  * ------------------------------------------------------------------ */
 @media (prefers-reduced-motion: reduce) {
+  .reveal,
+  .reveal-now,
   .stagger-item,
   .split-word,
+  .reveal[data-reveal="out"],
   [data-shown="false"] > .stagger-item,
   [data-shown="false"] .split-word {
+    animation: none !important;
     opacity: 1 !important;
     transform: none !important;
   }
@@ -224,7 +346,7 @@ body * {
  * ADMIN PANEL THEME  (src/app/admin/(panel)/layout.jsx wraps everything in
  * <div class="admin">). The public site keeps the blue tokens above; inside
  * the admin these overrides give the dashboard its own look:
- *   navy sidebar · soft grey page · white rounded frame · amber accent.
+ *   navy sidebar · white frame filling the screen · amber accent.
  * Change admin colours HERE only.
  * ------------------------------------------------------------------ */
 .admin {

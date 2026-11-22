@@ -1,0 +1,36 @@
+# ---------------------------------------------------------------------------
+# .dockerignore — files Docker must NOT copy into the image build.
+#
+# Two reasons something is listed here:
+#   1. It would be wrong inside the image (node_modules / .next built on your
+#      own machine — the image installs and builds its own, for Linux).
+#   2. It is secret (.env.local) and must never end up inside an image.
+#
+# Add a line here for anything else you don't want shipped in the image.
+# ---------------------------------------------------------------------------
+
+# Installed packages and build output from your own machine
+node_modules
+.next
+out
+dist
+
+# Secrets — passed to the container at start-up instead (docker-compose.yml)
+.env
+.env.*
+!.env.example
+
+# Git history and editor settings
+.git
+.gitignore
+.vscode
+.idea
+
+# Docker's own files (not needed inside the image)
+Dockerfile
+docker-compose.yml
+.dockerignore
+
+# Logs and leftovers
+*.log
+cleanup-old-structure.ps1
