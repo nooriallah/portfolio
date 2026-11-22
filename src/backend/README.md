@@ -25,7 +25,7 @@ security/     rate-limit.js  attempt limits for the admin login and the contact
               form (kept in memory; the limits themselves are constants at the
               top of cms/actions.js and cms/public-actions.js)
 admin-ui/     the admin panel screens (Fields, Forms, AdminNav, Charts,
-              SortableList, LoginForm, PasswordForm, PageHeader).
+              SortableList, LoginForm, PasswordForm, PageHeader, SeasonPicker).
               UI, but it exists to drive the backend, so it lives here.
 seed-data/    legacy content used ONLY by `npm run db:seed` to fill a fresh
               database — projects.js and translations.js from the old site

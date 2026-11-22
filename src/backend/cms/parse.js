@@ -12,8 +12,10 @@
  *   i18n / i18n-textarea              name.en, name.fa, name.ps
  *   i18n-list                         name.en …     (one item per line, per language)
  *   pairs                             name.<row>.label.en, name.<row>.value.en …
+ *   season                            name          (one of SEASON_MODES)
  */
 import { LANG_CODES } from "./schema.js";
+import { SEASON_MODES, DEFAULT_SEASON_MODE } from "@shared/season.js";
 
 const str = (v) => (v == null ? "" : String(v)).trim();
 
@@ -47,6 +49,11 @@ export function parseFields(fields, fd) {
       case "file":
       case "select":
         v = str(fd.get(f.name));
+        break;
+      case "season":
+        // Only the known choices are accepted; anything else → the default.
+        v = str(fd.get(f.name));
+        if (!SEASON_MODES.includes(v)) v = DEFAULT_SEASON_MODE;
         break;
       case "number":
         v = fd.get(f.name) === "" || fd.get(f.name) == null ? null : Number(fd.get(f.name));

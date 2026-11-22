@@ -22,6 +22,8 @@
  *   i18n-textarea   – one paragraph per language
  *   i18n-list       – a list of short texts, per language (hero roles)
  *   pairs           – list of { label: i18n, value: i18n } (About facts)
+ *   season          – the season-theme picker (six picture cards); stores one
+ *                     of SEASON_MODES from src/shared/season.js
  */
 
 // Languages and section ids are shared with the public site, so they live in
@@ -80,6 +82,32 @@ export const SETTINGS_GROUPS = [
    * `preview: "seo"` makes the admin page show the live Google / social card
    * preview above the form (src/backend/admin-ui/SeoPreview.jsx).
    * ------------------------------------------------------------------ */
+  // ---- Season theme -------------------------------------------------
+  // Dresses the PUBLIC site for the time of year. The page reads these in
+  // src/app/page.jsx; the look itself is in src/frontend/season/ and in
+  // "SEASON THEMES" in globals.css. Nothing needs seeding: an untouched
+  // site behaves as "Automatic" with both switches on.
+  {
+    key: "season",
+    label: "Season theme",
+    description:
+      "Dress the public site for the time of year: its colours, a soft glow, and a gentle moving effect. Visitors can pause the movement with the small button in the bottom-left corner.",
+    fields: [
+      // The picture-card picker (src/backend/admin-ui/SeasonPicker.jsx).
+      { name: "mode", type: "season", label: "Season" },
+      // Two independent switches. Both count as ON until you untick them.
+      {
+        name: "colors",
+        type: "boolean",
+        label: "Use the season's colours (buttons, links, highlights and the 3D scene)",
+      },
+      {
+        name: "effects",
+        type: "boolean",
+        label: "Show the moving effect (falling leaves, snow, blossom, floating lights)",
+      },
+    ],
+  },
   {
     key: "seo",
     label: "SEO & sharing",

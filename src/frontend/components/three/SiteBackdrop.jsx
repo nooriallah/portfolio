@@ -7,6 +7,7 @@ import { Component, Suspense, useEffect, useState } from "react";
 import dynamic from "next/dynamic";
 import useDeviceTier from "../../hooks/useDeviceTier.js";
 import { useTheme } from "../ThemeProvider.jsx";
+import { useSeason } from "@frontend/season/SeasonProvider.jsx";
 
 const BackdropScene = dynamic(() => import("./BackdropScene.jsx"), { ssr: false });
 
@@ -34,6 +35,8 @@ class Boundary extends Component {
  */
 export default function SiteBackdrop() {
   const { theme } = useTheme();
+  // The orb is tinted with the season's colours when they are switched on.
+  const { season, colors } = useSeason();
   const { enabled, tier, ready } = useDeviceTier();
   const [awake, setAwake] = useState(true);
 
@@ -49,7 +52,7 @@ export default function SiteBackdrop() {
     <div aria-hidden="true" className="fixed inset-0 z-0 pointer-events-none">
       <Boundary>
         <Suspense fallback={null}>
-          <BackdropScene theme={theme} tier={tier} active={awake} />
+          <BackdropScene theme={theme} season={colors ? season : null} tier={tier} active={awake} />
         </Suspense>
       </Boundary>
     </div>

@@ -343,6 +343,323 @@ html[data-motion="late"] [data-shown="false"] .split-word {
 }
 
 /* ------------------------------------------------------------------ *
+ * SEASON THEMES  (spring · summer · autumn · winter)
+ *
+ * The public site can wear a season, chosen in /admin → Season theme.
+ * Site.jsx puts two attributes on the page's outer <div>:
+ *     data-season="autumn"          which season (absent = no season)
+ *     data-season-colors="on|off"   whether to use the season's colours
+ * and everything below hangs off those two attributes. Nothing here touches
+ * the admin panel.
+ *
+ * Three parts, in this order:
+ *   1. COLOURS      – what each season does to buttons, links and highlights
+ *   2. THE GLOW     – the soft light at the top of the page
+ *   3. THE EFFECT   – the pieces that fall or rise, and how they move
+ *
+ * Which season is "now", and the season names: src/shared/season.js.
+ * How many pieces fall, their size / speed / colours, and the 3D scene's
+ * colours: src/frontend/season/seasons.js.
+ * ------------------------------------------------------------------ */
+
+/* ---- 1. COLOURS ---------------------------------------------------
+ * The site's blue comes from five values. A season simply replaces them:
+ *
+ *   --accent            links, small headings, outlines, dots   (light page)
+ *   --color-blue-500    START of every button / logo gradient
+ *   --color-indigo-600  END   of every button / logo gradient
+ *   --color-blue-600    soft shadows and the glow blobs in the hero
+ *   --color-indigo-500  END of the rotating word's gradient in the hero
+ *
+ * The line inside `@variant dark` is the accent used on the DARK page, where
+ * it has to be a lighter tint to stay readable.
+ * Buttons carry white text, so keep both gradient colours fairly deep.
+ * If you change a gradient here, update the matching `swatch` in
+ * src/shared/season.js so the admin picker shows the same colours.
+ * ------------------------------------------------------------------ */
+
+/* Spring — fresh green, with blossom pink in the rotating word */
+[data-season="spring"][data-season-colors="on"] {
+  --accent: #047857;
+  --color-blue-500: #059669;
+  --color-indigo-600: #0f766e;
+  --color-blue-600: #047857;
+  --color-indigo-500: #db2777;
+  @variant dark {
+    --accent: #6ee7b7;
+  }
+}
+
+/* Summer — warm coral running into orange */
+[data-season="summer"][data-season-colors="on"] {
+  --accent: #e11d48;
+  --color-blue-500: #f43f5e;
+  --color-indigo-600: #ea580c;
+  --color-blue-600: #e11d48;
+  --color-indigo-500: #f97316;
+  @variant dark {
+    --accent: #fda4af;
+  }
+}
+
+/* Autumn — golden amber deepening to burnt orange */
+[data-season="autumn"][data-season-colors="on"] {
+  --accent: #b45309;
+  --color-blue-500: #d97706;
+  --color-indigo-600: #b93a0e;
+  --color-blue-600: #b45309;
+  --color-indigo-500: #dc2626;
+  @variant dark {
+    --accent: #fbbf24;
+  }
+}
+
+/* Winter — icy cyan sinking into deep night blue */
+[data-season="winter"][data-season-colors="on"] {
+  --accent: #0e7490;
+  --color-blue-500: #0891b2;
+  --color-indigo-600: #1e40af;
+  --color-blue-600: #0e7490;
+  --color-indigo-500: #4f46e5;
+  @variant dark {
+    --accent: #a5f3fc;
+  }
+}
+
+/* ---- 2. THE GLOW --------------------------------------------------
+ * `.season-atmosphere` is one fixed, click-through layer that sits between
+ * the 3D backdrop (behind it) and the page content (in front of it).
+ * `.season-glow` fills it with soft patches of the season's light.
+ *
+ * Each `radial-gradient(WIDTH HEIGHT at X Y, COLOUR, transparent …)` is one
+ * patch: X Y is where its centre sits (0% 0% = top-left corner), and the
+ * last number inside rgba() is how strong it is (0 = invisible, 1 = solid).
+ * `--season-glow` is used on the light page, `--season-glow-dark` on the
+ * dark page.
+ * ------------------------------------------------------------------ */
+.season-atmosphere {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.season-glow {
+  position: absolute;
+  inset: 0;
+  background: var(--season-glow, none);
+}
+:root {
+  @variant dark {
+    .season-glow {
+      background: var(--season-glow-dark, none);
+    }
+  }
+}
+
+/* Spring: pink blossom light from the top right, new green from the left */
+[data-season="spring"] {
+  --season-glow:
+    radial-gradient(55% 46% at 90% 0%, rgba(244, 114, 182, 0.2), transparent 70%),
+    radial-gradient(52% 44% at 4% 12%, rgba(52, 211, 153, 0.18), transparent 70%);
+  --season-glow-dark:
+    radial-gradient(55% 46% at 90% 0%, rgba(244, 114, 182, 0.14), transparent 70%),
+    radial-gradient(52% 44% at 4% 12%, rgba(52, 211, 153, 0.12), transparent 70%);
+}
+
+/* Summer: a low sun in the top-right corner */
+[data-season="summer"] {
+  --season-glow:
+    radial-gradient(34% 36% at 100% 0%, rgba(251, 191, 36, 0.5), transparent 72%),
+    radial-gradient(70% 55% at 86% 0%, rgba(251, 113, 133, 0.16), transparent 72%);
+  --season-glow-dark:
+    radial-gradient(34% 36% at 100% 0%, rgba(251, 191, 36, 0.24), transparent 72%),
+    radial-gradient(70% 55% at 86% 0%, rgba(244, 63, 94, 0.14), transparent 72%);
+}
+
+/* Autumn: late-afternoon amber from the top left, a little red on the right */
+[data-season="autumn"] {
+  --season-glow:
+    radial-gradient(60% 48% at 10% 0%, rgba(245, 158, 11, 0.26), transparent 70%),
+    radial-gradient(48% 40% at 96% 10%, rgba(220, 38, 38, 0.1), transparent 70%);
+  --season-glow-dark:
+    radial-gradient(60% 48% at 10% 0%, rgba(245, 158, 11, 0.17), transparent 70%),
+    radial-gradient(48% 40% at 96% 10%, rgba(220, 38, 38, 0.1), transparent 70%);
+}
+
+/* Winter: a band of frost across the top */
+[data-season="winter"] {
+  --season-glow:
+    linear-gradient(180deg, rgba(186, 230, 253, 0.42), transparent 36%),
+    radial-gradient(50% 40% at 84% 0%, rgba(125, 211, 252, 0.22), transparent 70%);
+  --season-glow-dark:
+    linear-gradient(180deg, rgba(125, 211, 252, 0.12), transparent 36%),
+    radial-gradient(50% 40% at 84% 0%, rgba(165, 243, 252, 0.12), transparent 70%);
+}
+
+/* ---- 3. THE EFFECT ------------------------------------------------
+ * The falling / rising pieces. SeasonLayer.jsx creates them as three nested
+ * elements, and each one has ONE job, so the three movements can overlap:
+ *
+ *   .season-piece        travels from the top of the screen to the bottom
+ *                        (or bottom to top when the effect "rises")
+ *   .season-piece-sway   drifts left and right while it travels
+ *   .season-piece-body   the visible shape; flutters (leaf, petal), twinkles
+ *                        (summer light) or just hangs there (snow)
+ *
+ * Every piece gets its own numbers from SeasonLayer.jsx as CSS variables:
+ *   --x  where across the screen · --size · --seconds  how long one trip
+ *   takes · --delay · --sway  how far it drifts · --alpha  how see-through ·
+ *   --turn  its starting angle
+ * `--wind` (set per season below) pushes the whole fall sideways.
+ * Only `transform` and `opacity` are animated, which is cheap for the browser.
+ * ------------------------------------------------------------------ */
+.season-effect {
+  position: absolute;
+  inset: 0;
+}
+
+.season-piece {
+  position: absolute;
+  top: -12vh;
+  left: var(--x);
+  width: var(--size);
+  height: var(--size);
+  opacity: var(--alpha);
+  animation: season-fall var(--seconds) linear var(--delay) infinite;
+  will-change: transform;
+}
+@keyframes season-fall {
+  to {
+    transform: translate3d(var(--wind, 0px), 124vh, 0);
+  }
+}
+
+/* Rising effect (summer lights): start below the screen and float up. */
+.season-effect[data-rises] .season-piece {
+  top: auto;
+  bottom: -12vh;
+  animation-name: season-rise;
+}
+@keyframes season-rise {
+  to {
+    transform: translate3d(var(--wind, 0px), -124vh, 0);
+  }
+}
+
+.season-piece-sway {
+  display: block;
+  width: 100%;
+  height: 100%;
+  animation: season-sway calc(var(--seconds) / 3.1) ease-in-out var(--delay) infinite alternate;
+}
+@keyframes season-sway {
+  from {
+    transform: translateX(calc(var(--sway) * -1));
+  }
+  to {
+    transform: translateX(var(--sway));
+  }
+}
+
+.season-piece-body {
+  display: block;
+  width: 100%;
+  height: 100%;
+  transform: rotate(var(--turn));
+}
+.season-piece-body svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* How hard the wind blows for each shape (negative = towards the left). */
+.season-effect[data-shape="leaf"] {
+  --wind: 9vw;
+}
+.season-effect[data-shape="petal"] {
+  --wind: -20vw;
+}
+.season-effect[data-shape="snow"] {
+  --wind: 4vw;
+}
+
+/* Leaves and petals flutter as they fall: they spin slowly and rock from
+   side to side in 3D, back and forth (`alternate`), without ever turning
+   fully edge-on — a leaf seen edge-on is just a thin line.
+   The two rotateY angles are how far it rocks; 150deg is how far it spins. */
+.season-effect[data-shape="leaf"] .season-piece-body,
+.season-effect[data-shape="petal"] .season-piece-body {
+  animation: season-flutter calc(var(--seconds) / 2.6) ease-in-out var(--delay) infinite alternate;
+}
+@keyframes season-flutter {
+  from {
+    transform: rotate(var(--turn)) rotateY(-62deg) rotateX(18deg);
+  }
+  to {
+    transform: rotate(calc(var(--turn) + 150deg)) rotateY(62deg) rotateX(-18deg);
+  }
+}
+
+/* Snow: plain soft dots (the few drawn flakes are SVGs and skip this rule).
+   Pale blue on the light page so it shows against white; white on dark. */
+.season-effect[data-shape="snow"] {
+  color: #9dc3ea;
+}
+:root {
+  @variant dark {
+    .season-effect[data-shape="snow"] {
+      color: #ffffff;
+    }
+  }
+}
+.season-effect[data-shape="snow"] .season-piece-body:empty {
+  border-radius: 9999px;
+  background: currentColor;
+}
+
+/* Summer lights: small glowing dots that pulse gently as they rise. */
+.season-effect[data-shape="mote"] .season-piece-body {
+  border-radius: 9999px;
+  background: currentColor;
+  box-shadow: 0 0 10px 2px currentColor;
+  animation: season-twinkle calc(var(--seconds) / 5) ease-in-out var(--delay) infinite alternate;
+}
+@keyframes season-twinkle {
+  from {
+    opacity: 0.25;
+    transform: scale(0.7);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1.15);
+  }
+}
+
+/* Phones: half as many pieces — a small screen fills up quickly. */
+@media (max-width: 640px) {
+  .season-piece:nth-child(2n) {
+    display: none;
+  }
+}
+
+/* Reduced motion: the glow stays (it does not move); the pieces are removed.
+   Printing: no decoration at all. */
+@media (prefers-reduced-motion: reduce) {
+  .season-effect {
+    display: none;
+  }
+}
+@media print {
+  .season-atmosphere,
+  .season-toggle {
+    display: none;
+  }
+}
+
+/* ------------------------------------------------------------------ *
  * ADMIN PANEL THEME  (src/app/admin/(panel)/layout.jsx wraps everything in
  * <div class="admin">). The public site keeps the blue tokens above; inside
  * the admin these overrides give the dashboard its own look:

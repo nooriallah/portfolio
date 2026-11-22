@@ -239,7 +239,7 @@ function fadingFloorMaterial(color) {
  * The hero scene: the character at a desk, working. Camera framing is handled
  * by the parent — this component owns only the contents.
  */
-export default function DeskScene({ theme = "dark", tier = "high" }) {
+export default function DeskScene({ theme = "dark", tier = "high", plant = null }) {
   const rig = useRef(null);
   const group = useRef(null);
   usePose(rig, "typing");
@@ -303,10 +303,13 @@ export default function DeskScene({ theme = "dark", tier = "high" }) {
       keyboard: std(c.keys, { roughness: 0.5 }),
       mug: std("#3b82f6", { roughness: 0.4 }),
       pot: std(c.pot, { roughness: 0.8 }),
-      leaf: std(c.leaf, { roughness: 0.7 }),
+      // The plant on the desk changes with the season: `plant` is the
+      // season's leaf colour (amber in autumn, blossom pink in spring …),
+      // and without a season it keeps its normal green.
+      leaf: std(plant || c.leaf, { roughness: 0.7 }),
       floor: fadingFloorMaterial(c.floor),
     };
-  }, [theme]);
+  }, [theme, plant]);
 
   // The whole set turns a few degrees with the cursor, which reads as
   // parallax between the props without moving the camera off its framing.

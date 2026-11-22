@@ -1,6 +1,6 @@
 # `src/shared` — used by BOTH the site and the backend
 
-Only three things genuinely belong to both sides. They live here so that
+Only four things genuinely belong to both sides. They live here so that
 `src/frontend` never has to import from `src/backend`.
 
 ```
@@ -9,6 +9,9 @@ config.js     LANGUAGES, DEFAULT_LANG, LANG_CODES, NAV_IDS.
               (src/backend/cms/schema.js re-exports them for convenience).
 localize.js   isI18n / pick / localize — turn a stored { en, fa, ps } object
               into a plain string. Pure functions, safe on server and client.
+season.js     The season theme's choices (auto / spring / summer / autumn /
+              winter / off) and "which season is it today". Used by the admin
+              picker, the form parser and the public page.
 icons/        BrandIcons.jsx (the SVG set) and index.js (name → component),
               used by the public site AND by the admin panel's icon fields.
 ```

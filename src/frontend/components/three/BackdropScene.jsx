@@ -3,6 +3,7 @@ import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import { pointer } from "../../hooks/usePointer.js";
 import usePointer from "../../hooks/usePointer.js";
+import { sceneColors } from "@frontend/season/seasons.js";
 
 /**
  * The site-wide object: one large fresnel-lit sphere in a thin wireframe
@@ -61,13 +62,18 @@ const THEMES = {
 const CAM_Z = 8;
 const FOV = 40;
 
-function Orb({ theme, tier }) {
+function Orb({ theme, season, tier }) {
   const group = useRef(null);
   const cage = useRef(null);
   const ring = useRef(null);
   const shell = useRef(null);
   const { size } = useThree();
-  const palette = THEMES[theme] ?? THEMES.dark;
+  // The theme's colours, with the season's orb colours laid over them when a
+  // season is active (src/frontend/season/seasons.js → SCENE_3D).
+  const palette = useMemo(
+    () => ({ ...(THEMES[theme] ?? THEMES.dark), ...sceneColors(season, theme).orb }),
+    [theme, season],
+  );
 
   const width = size.width;
   const height = Math.max(size.height, 1);
@@ -159,7 +165,7 @@ function Orb({ theme, tier }) {
   );
 }
 
-export default function BackdropScene({ theme, tier, active }) {
+export default function BackdropScene({ theme, season = null, tier, active }) {
   usePointer();
 
   return (
@@ -175,7 +181,7 @@ export default function BackdropScene({ theme, tier, active }) {
       }}
       style={{ pointerEvents: "none" }}
     >
-      <Orb theme={theme} tier={tier} />
+      <Orb theme={theme} season={season} tier={tier} />
     </Canvas>
   );
 }

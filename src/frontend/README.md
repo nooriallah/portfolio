@@ -13,7 +13,12 @@ components/ui/     small reusable pieces — Reveal, Tilt, Section, SplitText,
 hooks/             scroll, pointer, parallax, device-tier, reduced-motion
 i18n/              LanguageProvider — turns the content bundle into `t` for the
                    active language (en / fa / ps)
-styles/globals.css ALL design tokens, light + dark, RTL, and the admin palette
+season/            the season theme — SeasonLayer (glow + falling leaves /
+                   snow / blossom / lights), SeasonToggle (the visitor's pause
+                   button), SeasonProvider (useSeason) and seasons.js (the
+                   tables to re-tune each season)
+styles/globals.css ALL design tokens, light + dark, RTL, the season colours
+                   ("SEASON THEMES") and the admin palette
 utils/             small browser helpers
 assets/            images imported by components
 ```

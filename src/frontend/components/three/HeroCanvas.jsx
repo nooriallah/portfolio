@@ -10,6 +10,7 @@ import dynamic from "next/dynamic";
 import useDeviceTier from "../../hooks/useDeviceTier.js";
 import { useTheme } from "../ThemeProvider.jsx";
 import { useLang } from "@frontend/i18n/LanguageProvider.jsx";
+import { useSeason } from "@frontend/season/SeasonProvider.jsx";
 
 const HeroScene = dynamic(() => import("./HeroScene.jsx"), { ssr: false });
 
@@ -45,6 +46,9 @@ class SceneBoundary extends Component {
 export default function HeroCanvas() {
   const { theme } = useTheme();
   const { dir } = useLang();
+  // The 3D scene takes the season's colours too (only when the admin has the
+  // season colours switched on) — the table is in src/frontend/season/seasons.js.
+  const { season, colors } = useSeason();
   const { enabled, tier, ready } = useDeviceTier();
   const wrap = useRef(null);
   const [visible, setVisible] = useState(true);
@@ -82,6 +86,7 @@ export default function HeroCanvas() {
             <Suspense fallback={null}>
               <HeroScene
                 theme={theme}
+                season={colors ? season : null}
                 tier={tier}
                 active={visible && awake}
                 flip={dir === "rtl"}

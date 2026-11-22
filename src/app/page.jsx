@@ -12,6 +12,7 @@ import { cookies } from "next/headers";
 import { getContent } from "@backend/cms/content.js";
 import { LANGUAGES, DEFAULT_LANG } from "@shared/config.js";
 import { pick } from "@shared/localize.js";
+import { resolveSeason } from "@shared/season.js";
 import Providers from "@frontend/components/Providers.jsx";
 import Site from "@frontend/components/Site.jsx";
 
@@ -168,8 +169,26 @@ export default async function HomePage() {
     ? langCookie
     : DEFAULT_LANG;
 
+  // Season theme (/admin → Season theme). The season is decided HERE, on the
+  // server, so the page arrives already dressed and the browser never has to
+  // guess. "auto" follows today's date — see src/shared/season.js.
+  //   name    : "spring" | "summer" | "autumn" | "winter" | null (off)
+  //   colors  : use the season's colours     (on unless switched off)
+  //   effects : show the moving effect       (on unless switched off)
+  const seasonSetting = content.settings?.season ?? {};
+  const season = {
+    name: resolveSeason(seasonSetting.mode),
+    colors: seasonSetting.colors !== false,
+    effects: seasonSetting.effects !== false,
+  };
+
   return (
-    <Providers content={content} initialTheme={initialTheme} initialLang={initialLang}>
+    <Providers
+      content={content}
+      initialTheme={initialTheme}
+      initialLang={initialLang}
+      season={season}
+    >
       <Site />
     </Providers>
   );

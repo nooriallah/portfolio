@@ -213,8 +213,12 @@ src/frontend/
                           "Scroll reveals" — see §12)
   hooks/                  scroll, pointer, parallax, device tier, reduced motion
   i18n/LanguageProvider   localizes the content bundle for the active language
-  styles/globals.css      ALL design tokens, light/dark, RTL, the .admin palette
-                          and the "ADMIN SHELL SCROLL LOCK" block
+  season/                 the season theme: SeasonProvider (context), SeasonLayer
+                          (glow + falling pieces), SeasonToggle (visitor's pause
+                          button), seasons.js (effect + 3D colour tables) — §9b
+  styles/globals.css      ALL design tokens, light/dark, RTL, the .admin palette,
+                          the "SEASON THEMES" block and the "ADMIN SHELL SCROLL
+                          LOCK" block
   utils/, assets/
 
 src/backend/
@@ -240,7 +244,7 @@ src/backend/
   media/cloudinary.js     uploadImage / uploadFile + credential parsing + errors
   media/limits.js         upload size limits + accepted document types (shared
                           with the admin field so it can refuse files early)
-  admin-ui/               Fields, Forms, AdminNav, Charts, SortableList,
+  admin-ui/               Fields, Forms, AdminNav, Charts, SortableList, SeasonPicker,
                           LoginForm, PasswordForm, PageHeader,
                           SeoPreview (the live Google / share-card preview)
   seed-data/              legacy projects.js + translations.js, used ONLY by
@@ -355,6 +359,50 @@ order must be mirrored in a ref, because those window listeners cannot read stat
 
 **Colours.** The admin has its own palette scoped to `.admin` in `globals.css`
 (`--adm-navy`, `--adm-amber`, `--adm-page`). Amber buttons use `.btn-accent`.
+
+---
+
+## 9b. Season theme (spring / summer / autumn / winter)
+
+The public site can wear a season, chosen in **/admin → Season theme** (settings
+group `season`: `mode` = auto | spring | summer | autumn | winter | off, plus two
+booleans `colors` and `effects`, both ON until unticked). Nothing is seeded: an
+empty group behaves as `auto` with both switches on.
+
+```
+shared/season.js              the mode list + "which season is it today"
+        │                     (astronomical / Afghan-calendar dates, UTC)
+        ▼
+app/page.jsx                  resolves the season ON THE SERVER and passes
+        │                     { name, colors, effects } to <Providers>
+        ▼
+frontend/season/SeasonProvider.jsx   useSeason() for every component
+        ├─ components/Site.jsx        sets data-season / data-season-colors
+        │                             on the page's outer <div>
+        ├─ season/SeasonLayer.jsx     fixed layer: glow + falling/rising pieces
+        ├─ season/SeasonToggle.jsx    visitor's pause button (localStorage)
+        └─ three/HeroCanvas, SiteBackdrop → scenes take a `season` prop and
+                                      merge colours from season/seasons.js
+```
+
+- **Colours are a remap, not new classes.** Every component keeps its
+  `from-blue-500 to-indigo-600` / `text-accent` classes; the "SEASON THEMES"
+  block in `globals.css` overrides `--accent` and four Tailwind colour variables
+  (`--color-blue-500/600`, `--color-indigo-500/600`) inside `[data-season]`.
+  So a new blue-ish class added to a component is themed automatically — but
+  only if it uses one of those four colours.
+- **The admin is never themed** — the attributes sit on the public `Site` root.
+- **The moving effect is pure CSS** (three nested animations per piece). Piece
+  positions come from a fixed-seed PRNG so server and client render the same
+  markup. It sits at `z-index: 1`: above the 3D backdrop, behind the content.
+- It is removed under `prefers-reduced-motion`, halved on phones, and the
+  visitor can pause it. Keep it that way — it is decoration.
+- Adding a season = one entry in `shared/season.js` (`SEASONS`, `SEASON_INFO`,
+  `SEASON_STARTS`), one in each table of `season/seasons.js`, a colour rule and
+  a glow rule in `globals.css`, and an icon in `SeasonPicker.jsx` /
+  `SeasonToggle.jsx`.
+- The admin picker is a new field type, `season` (`admin-ui/SeasonPicker.jsx`,
+  handled in `Fields.jsx` and `cms/parse.js`).
 
 ---
 

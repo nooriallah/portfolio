@@ -9,7 +9,8 @@
  * Field types handled here:
  *   text, textarea, url, number, boolean, select, tags,
  *   i18n, i18n-textarea, i18n-list, pairs, image (with Cloudinary upload),
- *   file (a document such as the CV — upload / replace / remove)
+ *   file (a document such as the CV — upload / replace / remove),
+ *   season (the season-theme picture cards — SeasonPicker.jsx)
  *
  * Styling: the `INPUT` constant below is the shared input look — change it
  * once to restyle every admin input.
@@ -19,6 +20,7 @@ import { Upload, X, Plus, Trash2, Loader2, FileText, ExternalLink } from "lucide
 import { LANGUAGES } from "@shared/config.js";
 import { MAX_IMAGE_BYTES, MAX_FILE_BYTES, DOC_TYPES, formatMB } from "@backend/media/limits.js";
 import { LUCIDE_ICON_NAMES, BRAND_ICON_NAMES } from "@shared/icons/index.js";
+import SeasonPicker from "./SeasonPicker.jsx";
 
 export const INPUT =
   "w-full px-3 py-2 rounded-lg bg-bg border border-line text-heading text-sm placeholder-faint focus:border-accent focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent outline-none transition";
@@ -497,6 +499,10 @@ export function FieldInput({ field, value, error }) {
           accept={f.accept}
         />
       );
+      break;
+    case "season":
+      // Six picture cards: Automatic / Spring / Summer / Autumn / Winter / Off.
+      input = <SeasonPicker name={f.name} value={value} />;
       break;
     case "url":
       input = <input name={f.name} type="text" inputMode="url" defaultValue={value ?? ""} placeholder="https://" className={INPUT} />;

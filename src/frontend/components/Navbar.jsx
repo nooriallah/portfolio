@@ -22,6 +22,13 @@ import LanguageSwitcher from "./LanguageSwitcher.jsx";
 import ThemeToggle from "./ThemeToggle.jsx";
 import ScrollProgressBar from "./ui/ScrollProgressBar.jsx";
 
+/* Sections left OUT of the desktop link row. "contact" is hidden there
+   because the "Hire me" button beside the links already goes to the contact
+   section. The phone menu still lists it, because that button is not shown
+   on small screens. To bring the Contact link back on desktop, empty this
+   list: `const DESKTOP_HIDDEN = [];` */
+const DESKTOP_HIDDEN = ["contact"];
+
 /* Screen-reader names for the mobile menu button (it shows only an icon). */
 const MENU_LABEL = { open: "Open menu", close: "Close menu" };
 
@@ -60,9 +67,10 @@ export default function Navbar({ scrolled, active }) {
           {(t.hero.name || "").split(" ")[0]}
         </a>
 
-        {/* Desktop section links. aria-current marks the section in view. */}
+        {/* Desktop section links (without the ones in DESKTOP_HIDDEN above).
+            aria-current marks the section in view. */}
         <nav aria-label="Sections" className="hidden lg:flex items-center gap-1">
-          {NAV_IDS.map((id) => (
+          {NAV_IDS.filter((id) => !DESKTOP_HIDDEN.includes(id)).map((id) => (
             <a
               key={id}
               href={`#${id}`}
@@ -100,7 +108,8 @@ export default function Navbar({ scrolled, active }) {
         </div>
       </div>
 
-      {/* Mobile menu (below the lg breakpoint) */}
+      {/* Mobile menu (below the lg breakpoint) — lists every section,
+          including Contact, since "Hire me" is hidden at this size */}
       {open && (
         <nav
           id="mobile-menu"

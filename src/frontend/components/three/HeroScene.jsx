@@ -3,6 +3,7 @@ import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import * as THREE from "three";
 import usePointer, { pointer } from "../../hooks/usePointer.js";
 import DeskScene from "./character/DeskScene.jsx";
+import { sceneColors } from "@frontend/season/seasons.js";
 
 /* ------------------------------------------------------------------ *
  * Palette — resolved per theme so the scene belongs to the page
@@ -223,7 +224,7 @@ const DESK_Z = -1.2;
 const SET_HEIGHT = 1.75; // world height of the desk scene
 const SET_CENTRE = 0.78; // its vertical centre of interest
 
-function DeskSet({ theme, tier, flip }) {
+function DeskSet({ theme, tier, flip, plant }) {
   const { size } = useThree();
   const width = size.width;
   const height = Math.max(size.height, 1);
@@ -242,7 +243,7 @@ function DeskSet({ theme, tier, flip }) {
 
   return (
     <group position={[x, slotY - SET_CENTRE * scale, DESK_Z]} scale={scale}>
-      <DeskScene theme={theme} tier={tier} />
+      <DeskScene theme={theme} tier={tier} plant={plant} />
     </group>
   );
 }
@@ -250,12 +251,21 @@ function DeskSet({ theme, tier, flip }) {
 /* ------------------------------------------------------------------ */
 export default function HeroScene({
   theme = "dark",
+  season = null,
   tier = "high",
   active,
   flip = false,
 }) {
   usePointer(); // starts the shared pointer loop while the scene is mounted
-  const palette = PALETTE[theme] ?? PALETTE.dark;
+
+  // The theme's own palette, with the season's colours laid over it when a
+  // season is active (src/frontend/season/seasons.js → SCENE_3D). useMemo
+  // keeps the object stable so the terrain only recolours when it must.
+  const seasonal = sceneColors(season, theme);
+  const palette = useMemo(
+    () => ({ ...(PALETTE[theme] ?? PALETTE.dark), ...sceneColors(season, theme).hero }),
+    [theme, season],
+  );
 
   return (
     <Canvas
@@ -272,7 +282,7 @@ export default function HeroScene({
     >
       <Rig />
       <Terrain palette={palette} tier={tier} />
-      <DeskSet theme={theme} tier={tier} flip={flip} />
+      <DeskSet theme={theme} tier={tier} flip={flip} plant={seasonal.plant} />
     </Canvas>
   );
 }
