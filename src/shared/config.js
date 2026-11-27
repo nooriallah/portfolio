@@ -20,7 +20,6 @@ export const LANG_CODES = LANGUAGES.map((l) => l.code);
 
 // Section ids: used as element ids, scroll targets and nav keys.
 export const NAV_IDS = [
-  "home",
   "about",
   "work",
   "experience",
